@@ -4,6 +4,9 @@ Portofolio akademik dan media pembelajaran fisika interaktif untuk materi **List
 
 Maskot **Elektra** menemani pengunjung dengan gelembung tips, animasi, dan reaksi saat diklik. Dua laboratorium virtual membantu siswa melihat gaya Coulomb dan medan listrik secara langsung.
 
+**Situs online:** <https://proyek-website-maya.vercel.app>  
+**Repositori:** <https://github.com/irajuwita688-glitch/proyek-website-maya>
+
 ---
 
 ## Fitur
@@ -132,6 +135,14 @@ Jalankan ulang `npm run dev`. Aplikasi otomatis beralih dari mode demo ke Supaba
 4. Deploy. Tidak ada konfigurasi build khusus; Vercel mendeteksi Next.js otomatis.
 
 Setelah deploy, pastikan domain produksi juga ditambahkan di **Supabase → Authentication → URL Configuration** bila diperlukan.
+
+### Status deployment saat ini
+
+- Produksi: <https://proyek-website-maya.vercel.app>
+- Proyek Vercel: `ira-juwita/proyek-website-maya`
+- Repositori: <https://github.com/irajuwita688-glitch/proyek-website-maya>
+
+Situs berjalan dalam **mode demo** sampai `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_ANON_KEY` diisi di Environment Variables Vercel. Tanpa Supabase, halaman publik, materi, dan simulasi tetap normal, tetapi penyimpanan dari dashboard admin tidak tersedia karena filesystem Vercel bersifat read-only. Untuk CRUD materi dan unggah foto yang permanen, hubungkan Supabase lalu deploy ulang.
 
 ---
 
