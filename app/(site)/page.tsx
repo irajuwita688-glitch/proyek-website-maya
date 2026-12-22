@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import {
   ArrowRight,
   Atom,
@@ -24,6 +25,10 @@ import { CHAPTER_FORMULAS } from "@/lib/formulas";
 import { readingTime } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 export default async function HomePage() {
   const [materials, profile] = await Promise.all([
