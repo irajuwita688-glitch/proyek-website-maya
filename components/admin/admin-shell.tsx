@@ -26,6 +26,22 @@ type AdminUser = {
   isDemo: boolean;
 };
 
+type AdminProfile = {
+  fullName: string;
+  avatarUrl: string | null;
+};
+
+function initialsOf(name: string) {
+  return (
+    name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() ?? "")
+      .join("") || "MO"
+  );
+}
+
 const NAV = [
   {
     href: "/admin",
@@ -55,32 +71,46 @@ const NAV = [
 
 function SidebarContent({
   user,
+  profile,
   pathname,
   onNavigate,
 }: {
   user: AdminUser;
+  profile: AdminProfile;
   pathname: string;
   onNavigate?: () => void;
 }) {
   return (
     <div className="flex h-full flex-col">
       <div className="border-b border-line px-5 py-5">
-        <BrandLogo />
+        <BrandLogo name={profile.fullName} />
       </div>
 
       <div className="px-3 pt-4">
         <div className="relative overflow-hidden rounded-xl bg-gradient-to-br from-brand-800 via-brand-700 to-brand-900 p-3.5 text-white shadow-soft">
           <span className="absolute -right-5 -top-5 h-16 w-16 rounded-full border border-white/15" />
           <div className="relative flex items-center gap-2">
-            <span className="grid h-8 w-8 place-items-center rounded-full bg-white/15 text-[10px] font-extrabold ring-1 ring-inset ring-white/20">
-              MO
-            </span>
+            {profile.avatarUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={profile.avatarUrl}
+                alt={`Foto ${profile.fullName}`}
+                width={32}
+                height={32}
+                decoding="async"
+                className="h-8 w-8 shrink-0 rounded-full object-cover object-[50%_28%] ring-1 ring-inset ring-white/30"
+              />
+            ) : (
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white/15 text-[10px] font-extrabold ring-1 ring-inset ring-white/20">
+                {initialsOf(profile.fullName)}
+              </span>
+            )}
             <div className="min-w-0">
               <p className="text-[9px] font-extrabold uppercase tracking-[0.16em] text-brand-200">
                 Ruang pengajar
               </p>
               <p className="truncate text-[11.5px] font-bold">
-                {user.email ?? "Maya Olinvia"}
+                {user.email ?? profile.fullName}
               </p>
             </div>
           </div>
@@ -156,8 +186,8 @@ function SidebarContent({
               <Sparkles size={11} />
               Demo lokal
             </span>
-            Data disimpan di <code>.data/db.json</code>. Hubungkan Supabase
-            untuk produksi.
+            Data disimpan di <code>.data/db.json</code>. Di hosting Vercel,
+            perubahan tidak tersimpan permanen sampai Supabase dihubungkan.
           </div>
         ) : null}
         <form action={logoutAction}>
@@ -179,9 +209,11 @@ function SidebarContent({
 
 export function AdminShell({
   user,
+  profile,
   children,
 }: {
   user: AdminUser;
+  profile: AdminProfile;
   children: ReactNode;
 }) {
   const pathname = usePathname();
@@ -198,10 +230,19 @@ export function AdminShell({
     };
   }, [open]);
 
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [open]);
+
   return (
     <div className="min-h-screen bg-canvas lg:grid lg:grid-cols-[16.5rem_minmax(0,1fr)]">
       <aside className="hidden border-r border-line bg-white lg:sticky lg:top-0 lg:block lg:h-screen">
-        <SidebarContent user={user} pathname={pathname} />
+        <SidebarContent user={user} profile={profile} pathname={pathname} />
       </aside>
 
       <AnimatePresence>
@@ -233,6 +274,7 @@ export function AdminShell({
               </button>
               <SidebarContent
                 user={user}
+                profile={profile}
                 pathname={pathname}
                 onNavigate={() => setOpen(false)}
               />
@@ -274,10 +316,11 @@ export function AdminShell({
               <p className="flex items-start gap-2">
                 <Sparkles size={14} className="mt-0.5 shrink-0 text-amber-600" />
                 <span>
-                  <strong className="font-bold">Mode demo aktif.</strong> Materi
-                  dan gambar disimpan di berkas lokal{" "}
-                  <code>.data/db.json</code> serta <code>.data/uploads</code>.
-                  Sambungkan Supabase agar data tersimpan permanen.
+                  <strong className="font-bold">Mode demo aktif.</strong> Di
+                  komputer lokal, materi dan gambar disimpan di{" "}
+                  <code>.data/db.json</code> serta <code>.data/uploads</code>. Di
+                  hosting Vercel (serverless), perubahan tidak dapat disimpan
+                  permanen sampai Supabase dihubungkan.
                 </span>
               </p>
               <Link

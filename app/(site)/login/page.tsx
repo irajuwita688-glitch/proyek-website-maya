@@ -15,6 +15,7 @@ import { LoginForm } from "@/components/login-form";
 import { MascotCharacter } from "@/components/mascot/mascot-character";
 import { getAdminUser } from "@/lib/auth";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { safeRedirectPath } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Masuk Admin",
@@ -31,8 +32,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   if (admin) redirect("/admin");
 
   const params = await searchParams;
-  const next =
-    params.next && params.next.startsWith("/") ? params.next : "/admin";
+  const next = safeRedirectPath(params.next);
   const demoMode = !isSupabaseConfigured;
 
   return (

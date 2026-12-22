@@ -18,6 +18,7 @@ import {
 import Link from "next/link";
 import {
   useActionState,
+  useEffect,
   useRef,
   useState,
   type ChangeEvent,
@@ -103,8 +104,43 @@ export function MaterialEditor({
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
+  const formRef = useRef<HTMLFormElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  const baselineTopicId = material?.topic_id ?? topics[0]?.id ?? "";
+  const baselineOrder = String(material?.order_index ?? nextOrder);
+  const baselinePublished = material?.is_published ?? true;
+  const dirty =
+    title !== (material?.title ?? "") ||
+    slug !== (material?.slug ?? "") ||
+    summary !== (material?.summary ?? "") ||
+    content !== (material?.content_markdown ?? "") ||
+    topicId !== baselineTopicId ||
+    newTopic.trim() !== "" ||
+    orderIndex !== baselineOrder ||
+    published !== baselinePublished;
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
+        event.preventDefault();
+        if (!pending) formRef.current?.requestSubmit();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [pending]);
+
+  useEffect(() => {
+    if (!dirty || pending) return;
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [dirty, pending]);
 
   const handleTitleChange = (value: string) => {
     setTitle(value);
@@ -154,7 +190,7 @@ export function MaterialEditor({
   };
 
   return (
-    <form action={formAction}>
+    <form ref={formRef} action={formAction}>
       {material ? <input type="hidden" name="id" value={material.id} /> : null}
 
       <div className="flex flex-col gap-4 border-b border-line pb-5 sm:flex-row sm:items-end sm:justify-between">
@@ -245,10 +281,10 @@ export function MaterialEditor({
         </button>
       </div>
 
-      <div className="mt-5 grid gap-5 xl:grid-cols-2">
+      <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-2">
         <div
           className={cn(
-            "space-y-5",
+            "min-w-0 space-y-5",
             view === "pratinjau" ? "hidden xl:block" : "block",
           )}
         >
@@ -417,7 +453,7 @@ export function MaterialEditor({
               <input
                 ref={fileRef}
                 type="file"
-                accept="image/*"
+                accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
                 onChange={handleUpload}
                 className="hidden"
               />
@@ -526,11 +562,31 @@ export function MaterialEditor({
       </div>
 
       <div className="mt-5 flex flex-col gap-3 rounded-2xl border border-line bg-white p-4 shadow-soft sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-[10.5px] leading-relaxed text-slate-400">
-          {published
-            ? "Materi akan langsung tampil di halaman publik setelah disimpan."
-            : "Materi disimpan sebagai draft dan tidak akan tampil di halaman publik."}
-        </p>
+        <div>
+          <p className="text-[10.5px] leading-relaxed text-slate-400">
+            {published
+              ? "Materi akan langsung tampil di halaman publik setelah disimpan."
+              : "Materi disimpan sebagai draft dan tidak akan tampil di halaman publik."}
+          </p>
+          <p className="mt-1 flex items-center gap-1.5 text-[10px] text-slate-400">
+            {dirty ? (
+              <span className="inline-flex items-center gap-1 font-semibold text-amber-600">
+                <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                Ada perubahan belum disimpan.
+              </span>
+            ) : (
+              <span>Belum ada perubahan.</span>
+            )}
+            <span className="text-slate-300">·</span>
+            <span>
+              Tekan{" "}
+              <kbd className="rounded border border-line bg-canvas px-1 py-0.5 font-mono text-[9px] font-bold text-slate-500">
+                Ctrl/⌘ + S
+              </kbd>{" "}
+              untuk menyimpan.
+            </span>
+          </p>
+        </div>
         <div className="flex items-center gap-2">
           <Link
             href="/admin"

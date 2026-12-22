@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import "katex/dist/katex.min.css";
+import { MotionProvider } from "@/components/motion-provider";
 import "./globals.css";
 
 const jakarta = Plus_Jakarta_Sans({
@@ -15,16 +16,20 @@ const jetbrains = JetBrains_Mono({
   display: "swap",
 });
 
+const SITE_TITLE = "Maya Olinvia · Belajar Fisika Listrik Statis";
+const SITE_DESCRIPTION =
+  "Portofolio akademik dan media pembelajaran fisika interaktif Listrik Statis: materi lengkap, simulasi Hukum Coulomb, dan visualisasi medan listrik.";
+
 export const metadata: Metadata = {
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
   ),
+  applicationName: "Maya Olinvia · Fisika Listrik Statis",
   title: {
-    default: "Maya Olinvia · Belajar Fisika Listrik Statis",
+    default: SITE_TITLE,
     template: "%s · Maya Olinvia",
   },
-  description:
-    "Portofolio akademik dan media pembelajaran fisika interaktif Listrik Statis: materi lengkap, simulasi Hukum Coulomb, dan visualisasi medan listrik.",
+  description: SITE_DESCRIPTION,
   keywords: [
     "listrik statis",
     "hukum Coulomb",
@@ -35,15 +40,44 @@ export const metadata: Metadata = {
     "Maya Olinvia",
   ],
   authors: [{ name: "Maya Olinvia" }],
+  creator: "Maya Olinvia",
   openGraph: {
-    title: "Maya Olinvia · Belajar Fisika Listrik Statis",
+    title: SITE_TITLE,
     description:
       "Materi, simulasi, dan laboratorium virtual Listrik Statis yang dirancang untuk kelas dan belajar mandiri.",
     type: "website",
     locale: "id_ID",
+    siteName: "Maya Olinvia",
+    url: "/",
+    images: [
+      {
+        url: "/og-cover.png",
+        width: 1200,
+        height: 630,
+        alt: "Maya Olinvia · Belajar Fisika Listrik Statis",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_TITLE,
+    description:
+      "Materi, simulasi, dan laboratorium virtual Listrik Statis yang dirancang untuk kelas dan belajar mandiri.",
+    images: ["/og-cover.png"],
   },
   icons: {
-    icon: "/favicon.ico",
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/icons/icon.svg", type: "image/svg+xml" },
+      { url: "/icons/icon-192.png", type: "image/png", sizes: "192x192" },
+    ],
+    apple: [
+      {
+        url: "/icons/apple-touch-icon.png",
+        sizes: "180x180",
+        type: "image/png",
+      },
+    ],
   },
 };
 
@@ -51,6 +85,7 @@ export const viewport: Viewport = {
   themeColor: "#2563eb",
   width: "device-width",
   initialScale: 1,
+  colorScheme: "light",
 };
 
 export default function RootLayout({
@@ -61,7 +96,7 @@ export default function RootLayout({
   return (
     <html lang="id" className={`${jakarta.variable} ${jetbrains.variable}`}>
       <body className="min-h-screen bg-canvas font-sans text-ink antialiased">
-        {children}
+        <MotionProvider>{children}</MotionProvider>
       </body>
     </html>
   );

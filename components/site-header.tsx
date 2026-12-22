@@ -20,7 +20,13 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function SiteHeader({ isAdmin }: { isAdmin: boolean }) {
+export function SiteHeader({
+  isAdmin,
+  profileName = "Maya Olinvia",
+}: {
+  isAdmin: boolean;
+  profileName?: string;
+}) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
@@ -35,10 +41,19 @@ export function SiteHeader({ isAdmin }: { isAdmin: boolean }) {
     };
   }, [open]);
 
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [open]);
+
   return (
     <header className="site-header sticky top-0 z-40 border-b border-line/80 bg-white/80 backdrop-blur-xl">
       <div className="container-page flex h-16 items-center justify-between gap-4 sm:h-[4.5rem]">
-        <BrandLogo />
+        <BrandLogo name={profileName} />
 
         <nav className="hidden items-center gap-1 md:flex" aria-label="Navigasi utama">
           {NAV.map((item) => (

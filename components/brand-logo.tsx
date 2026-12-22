@@ -39,13 +39,25 @@ export function BrandMark({ className }: { className?: string }) {
   );
 }
 
-export function BrandLogo({ compact = false }: { compact?: boolean }) {
+export function BrandLogo({
+  compact = false,
+  name = "Maya Olinvia",
+  href = "/",
+}: {
+  compact?: boolean;
+  name?: string;
+  href?: string;
+}) {
   return (
-    <Link href="/" className="group flex items-center gap-2.5" aria-label="Beranda Maya Olinvia">
+    <Link
+      href={href}
+      className="group flex min-w-0 items-center gap-2.5"
+      aria-label={`Beranda ${name}`}
+    >
       <BrandMark className="transition-transform duration-300 group-hover:rotate-6" />
-      <span className="leading-tight">
-        <span className="block text-[15px] font-extrabold tracking-[-0.03em] text-ink">
-          Maya Olinvia
+      <span className="min-w-0 leading-tight">
+        <span className="block truncate text-[15px] font-extrabold tracking-[-0.03em] text-ink">
+          {name}
         </span>
         <span className="block text-[10px] font-bold uppercase tracking-[0.17em] text-brand-600">
           {compact ? "Fisika" : "Pendidikan Fisika"}

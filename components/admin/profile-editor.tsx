@@ -8,6 +8,7 @@ import {
   Save,
   Trash2,
   Upload,
+  X,
 } from "lucide-react";
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
@@ -17,6 +18,23 @@ import { FieldHint, Input, Label, Textarea } from "@/components/ui/field";
 import type { Profile } from "@/lib/types";
 
 const initialState: ProfileState = {};
+
+const ALLOWED_AVATAR_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+  "image/avif",
+];
+const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
+
+function isPreviewableAvatar(value: string) {
+  if (!value) return false;
+  if (value.startsWith("/")) {
+    return !value.startsWith("//") && !value.startsWith("/\\");
+  }
+  return /^https?:\/\//i.test(value);
+}
 
 function initials(name: string) {
   return (
@@ -40,6 +58,7 @@ export function ProfileEditor({ profile }: { profile: Profile }) {
   const [filePreview, setFilePreview] = useState<string | null>(null);
   const [removeAvatar, setRemoveAvatar] = useState(false);
   const [fileName, setFileName] = useState<string | null>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -48,13 +67,37 @@ export function ProfileEditor({ profile }: { profile: Profile }) {
     };
   }, [filePreview]);
 
-  const preview = filePreview ?? (removeAvatar ? "" : avatarUrl);
+  // Unsafe schemes (e.g. "javascript:") never reach the <img> preview; the
+  // server action rejects them with a clear message on submit.
+  const preview =
+    filePreview ?? (removeAvatar || !isPreviewableAvatar(avatarUrl) ? "" : avatarUrl);
+
+  // Removes a previously picked file so it is not submitted after the admin
+  // switches to a URL, toggles "hapus foto", or picks an invalid file.
+  const clearSelectedFile = () => {
+    if (filePreview) URL.revokeObjectURL(filePreview);
+    setFilePreview(null);
+    setFileName(null);
+    setFileError(null);
+    if (fileRef.current) fileRef.current.value = "";
+  };
 
   const handleFile = (file: File | undefined) => {
     if (!file) return;
+    if (!ALLOWED_AVATAR_TYPES.includes(file.type)) {
+      clearSelectedFile();
+      setFileError("Format foto harus JPG, PNG, WebP, GIF, atau AVIF.");
+      return;
+    }
+    if (file.size > MAX_AVATAR_BYTES) {
+      clearSelectedFile();
+      setFileError("Ukuran foto maksimal 5 MB.");
+      return;
+    }
     if (filePreview) URL.revokeObjectURL(filePreview);
     setFilePreview(URL.createObjectURL(file));
     setFileName(file.name);
+    setFileError(null);
     setRemoveAvatar(false);
   };
 
@@ -156,7 +199,7 @@ export function ProfileEditor({ profile }: { profile: Profile }) {
             ref={fileRef}
             type="file"
             name="avatar_file"
-            accept="image/*"
+            accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
             className="hidden"
             onChange={(event) => handleFile(event.target.files?.[0])}
           />
@@ -178,10 +221,30 @@ export function ProfileEditor({ profile }: { profile: Profile }) {
               JPG, PNG, WebP, atau GIF · maksimal 5 MB · disarankan potret 3:4
               (mis. 720×960 px)
             </p>
-            {fileName ? (
-              <p className="truncate rounded-lg bg-emerald-50 px-2 py-1.5 text-center text-[10px] font-semibold text-emerald-700">
-                {fileName}
+            {fileError ? (
+              <p
+                role="alert"
+                className="flex items-start justify-center gap-1.5 rounded-lg bg-red-50 px-2 py-1.5 text-center text-[10px] font-semibold text-red-700"
+              >
+                <AlertCircle size={11} className="mt-0.5 shrink-0" />
+                {fileError}
               </p>
+            ) : null}
+            {fileName ? (
+              <div className="flex items-center justify-between gap-2 rounded-lg bg-emerald-50 px-2 py-1.5">
+                <p className="min-w-0 truncate text-[10px] font-semibold text-emerald-700">
+                  {fileName}
+                </p>
+                <button
+                  type="button"
+                  onClick={clearSelectedFile}
+                  className="inline-flex shrink-0 items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[10px] font-bold text-emerald-800 transition hover:bg-emerald-100"
+                  title="Batalkan berkas yang dipilih dan gunakan foto dari tautan"
+                >
+                  <X size={11} />
+                  Batalkan
+                </button>
+              </div>
             ) : null}
           </div>
 
@@ -191,7 +254,10 @@ export function ProfileEditor({ profile }: { profile: Profile }) {
                 type="checkbox"
                 name="remove_avatar"
                 checked={removeAvatar}
-                onChange={(event) => setRemoveAvatar(event.target.checked)}
+                onChange={(event) => {
+                  clearSelectedFile();
+                  setRemoveAvatar(event.target.checked);
+                }}
                 className="mt-0.5 h-3.5 w-3.5 rounded border-line text-brand-600"
               />
               <span className="flex items-start gap-1.5">
@@ -210,15 +276,17 @@ export function ProfileEditor({ profile }: { profile: Profile }) {
               name="avatar_url"
               value={avatarUrl}
               onChange={(event) => {
+                clearSelectedFile();
+                setRemoveAvatar(false);
                 setAvatarUrl(event.target.value);
-                setFilePreview(null);
-                setFileName(null);
               }}
               placeholder="https://…/foto.jpg"
               className="h-9 text-[11.5px]"
             />
             <FieldHint className="text-[10px]">
-              Berguna bila foto sudah dihosting di tempat lain.
+              Berguna bila foto sudah dihosting di tempat lain. Mengetik tautan
+              menggantikan berkas yang dipilih; tekan Batalkan pada nama berkas
+              untuk batal mengunggah.
             </FieldHint>
           </div>
         </div>

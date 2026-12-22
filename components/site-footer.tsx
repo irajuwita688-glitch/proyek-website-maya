@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { BrandMark } from "@/components/brand-logo";
+import type { Profile } from "@/lib/types";
 
 const LINKS = [
   { href: "/", label: "Beranda", icon: Atom },
@@ -15,7 +16,7 @@ const LINKS = [
   { href: "/simulasi", label: "Laboratorium Virtual", icon: FlaskConical },
 ];
 
-export function SiteFooter() {
+export function SiteFooter({ profile }: { profile: Profile }) {
   return (
     <footer className="site-footer mt-24 border-t border-line bg-white">
       <div className="container-page py-14">
@@ -23,9 +24,9 @@ export function SiteFooter() {
           <div>
             <div className="flex items-center gap-3">
               <BrandMark />
-              <div>
-                <p className="text-base font-extrabold tracking-tight text-ink">
-                  Maya Olinvia
+              <div className="min-w-0">
+                <p className="truncate text-base font-extrabold tracking-tight text-ink">
+                  {profile.full_name}
                 </p>
                 <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-brand-600">
                   Pendidikan Fisika
@@ -64,7 +65,10 @@ export function SiteFooter() {
                     href={link.href}
                     className="group inline-flex items-center gap-2 text-sm font-semibold text-slate-600 transition hover:text-brand-700"
                   >
-                    <link.icon size={15} className="text-slate-400 transition group-hover:text-brand-500" />
+                    <link.icon
+                      size={15}
+                      className="text-slate-400 transition group-hover:text-brand-500"
+                    />
                     {link.label}
                     <ArrowUpRight
                       size={13}
@@ -81,13 +85,18 @@ export function SiteFooter() {
               Afiliasi
             </p>
             <div className="mt-4 flex items-start gap-2.5 text-sm leading-relaxed text-slate-600">
-              <GraduationCap size={17} className="mt-0.5 shrink-0 text-brand-500" />
+              <GraduationCap
+                size={17}
+                className="mt-0.5 shrink-0 text-brand-500"
+              />
               <p>
-                Program Studi Pendidikan Fisika
+                {profile.department}
                 <br />
-                Fakultas Ilmu Pendidikan
+                {profile.faculty}
                 <br />
-                <span className="font-semibold text-ink">Universitas Nurul Huda</span>
+                <span className="font-semibold text-ink">
+                  {profile.university}
+                </span>
               </p>
             </div>
             <div className="mt-4 flex items-center gap-2 rounded-xl border border-amber-100 bg-amber-50/70 px-3 py-2 text-[11px] font-semibold text-amber-800">
@@ -98,7 +107,10 @@ export function SiteFooter() {
         </div>
 
         <div className="mt-12 flex flex-col gap-3 border-t border-line pt-6 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
-          <p>© 2026 Maya Olinvia. Dibuat untuk pembelajaran fisika.</p>
+          <p>
+            © {new Date().getFullYear()} {profile.full_name}. Dibuat untuk
+            pembelajaran fisika.
+          </p>
           <p className="flex items-center gap-1.5">
             <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500" />
             Bisa diakses gratis oleh siswa

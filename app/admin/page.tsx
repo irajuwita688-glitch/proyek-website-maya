@@ -177,7 +177,7 @@ export default async function AdminDashboardPage({
         ))}
       </div>
 
-      <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_19rem]">
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <div
           id="daftar-materi"
           className="scroll-mt-24 overflow-hidden rounded-2xl border border-line bg-white shadow-soft"

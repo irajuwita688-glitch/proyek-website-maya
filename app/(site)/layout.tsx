@@ -2,13 +2,14 @@ import { PhysicsMascot } from "@/components/mascot/physics-mascot";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { getAdminUser } from "@/lib/auth";
+import { getProfile } from "@/lib/data/store";
 
 export default async function SiteLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const admin = await getAdminUser();
+  const [admin, profile] = await Promise.all([getAdminUser(), getProfile()]);
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -18,11 +19,14 @@ export default async function SiteLayout({
       >
         Lewati ke konten
       </a>
-      <SiteHeader isAdmin={Boolean(admin)} />
+      <SiteHeader
+        isAdmin={Boolean(admin)}
+        profileName={profile.full_name || "Maya Olinvia"}
+      />
       <main id="konten" className="flex-1">
         {children}
       </main>
-      <SiteFooter />
+      <SiteFooter profile={profile} />
       <PhysicsMascot />
     </div>
   );

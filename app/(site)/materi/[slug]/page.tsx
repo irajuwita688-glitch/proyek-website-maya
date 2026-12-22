@@ -10,7 +10,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArticleReader } from "@/components/article-reader";
 import { Badge } from "@/components/ui/badge";
-import { getMaterialBySlug, getMaterials } from "@/lib/data/store";
+import {
+  getMaterialBySlug,
+  getMaterials,
+  getProfile,
+  getTopics,
+} from "@/lib/data/store";
 import { formatDate, readingTime } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -29,15 +34,49 @@ export async function generateMetadata({
     return { title: "Materi tidak ditemukan" };
   }
 
+  const description =
+    material.summary ??
+    `Materi Listrik Statis: ${material.title}. Dilengkapi rumus, contoh soal, dan pembahasan.`;
+
   return {
     title: material.title,
-    description: material.summary ?? undefined,
+    description,
+    alternates: { canonical: `/materi/${material.slug}` },
     openGraph: {
       title: `${material.title} · Maya Olinvia`,
-      description: material.summary ?? undefined,
+      description,
       type: "article",
+      url: `/materi/${material.slug}`,
+      publishedTime: material.created_at,
+      modifiedTime: material.updated_at,
+      authors: ["Maya Olinvia"],
+      images: [
+        {
+          url: "/og-cover.png",
+          width: 1200,
+          height: 630,
+          alt: "Maya Olinvia · Belajar Fisika Listrik Statis",
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${material.title} · Maya Olinvia`,
+      description,
+      images: ["/og-cover.png"],
     },
   };
+}
+
+function initialsOf(name: string) {
+  return (
+    name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() ?? "")
+      .join("") || "MO"
+  );
 }
 
 export default async function MaterialDetailPage({ params }: PageProps) {
@@ -46,7 +85,16 @@ export default async function MaterialDetailPage({ params }: PageProps) {
 
   if (!material) notFound();
 
-  const materials = await getMaterials();
+  const [materials, profile, topics] = await Promise.all([
+    getMaterials(),
+    getProfile(),
+    getTopics(),
+  ]);
+  const topic = topics.find((item) => item.id === material.topic_id);
+  const topicLabel = topic?.name ?? "Listrik Statis";
+  const authorName = profile.full_name || "Maya Olinvia";
+  const authorInitials = initialsOf(authorName);
+
   const chapters = materials.map((item) => ({
     title: item.title,
     slug: item.slug,
@@ -86,7 +134,7 @@ export default async function MaterialDetailPage({ params }: PageProps) {
                 <BookOpen size={12} />
                 Bab {material.order_index}
               </Badge>
-              <Badge variant="amber">Listrik Statis</Badge>
+              <Badge variant="amber">{topicLabel}</Badge>
               <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-slate-400">
                 <Clock3 size={11} />
                 {readingTime(material.content_markdown)} menit baca
@@ -102,14 +150,25 @@ export default async function MaterialDetailPage({ params }: PageProps) {
 
             <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-[11.5px] font-semibold text-slate-500">
               <span className="inline-flex items-center gap-1.5">
-                <span className="grid h-6 w-6 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-brand-700 text-[9px] font-extrabold text-white">
-                  MO
-                </span>
-                Maya Olinvia
+                {profile.avatar_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={profile.avatar_url}
+                    alt=""
+                    width={24}
+                    height={24}
+                    className="h-6 w-6 rounded-full object-cover object-[50%_28%] ring-1 ring-brand-100"
+                  />
+                ) : (
+                  <span className="grid h-6 w-6 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-brand-700 text-[9px] font-extrabold text-white">
+                    {authorInitials}
+                  </span>
+                )}
+                {authorName}
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <GraduationCap size={13} className="text-brand-500" />
-                Pendidikan Fisika
+                {profile.department}
               </span>
               <span>Diperbarui {formatDate(material.updated_at, true)}</span>
             </div>

@@ -12,6 +12,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { Tex } from "@/components/math/tex";
@@ -31,7 +32,13 @@ import {
   interactionLabel,
   type Point,
 } from "@/lib/physics";
-import { clamp, cn, formatNumber, formatSci } from "@/lib/utils";
+import {
+  clamp,
+  cn,
+  formatNumber,
+  formatSci,
+  rangePercent,
+} from "@/lib/utils";
 
 const WORLD_W = 30;
 const WORLD_H = 18;
@@ -108,6 +115,28 @@ export function CoulombSimulation() {
   );
   const attraction = q1 * q2 < 0;
   const relation = interactionLabel(q1, q2);
+
+  // Farthest point q2 can reach from q1 along the current q1→q2 direction
+  // without leaving the canvas bounds.
+  const sliderMax = useMemo(() => {
+    const dx = p2.x - p1.x;
+    const dy = p2.y - p1.y;
+    const length = Math.hypot(dx, dy);
+    const ux = length > 0.001 ? dx / length : 1;
+    const uy = length > 0.001 ? dy / length : 0;
+    const minX = 1.4;
+    const maxX = WORLD_W - 1.4;
+    const minY = 1.4;
+    const maxY = WORLD_H - 1.4;
+    let reach = Number.POSITIVE_INFINITY;
+    if (ux > 1e-6) reach = Math.min(reach, (maxX - p1.x) / ux);
+    else if (ux < -1e-6) reach = Math.min(reach, (minX - p1.x) / ux);
+    if (uy > 1e-6) reach = Math.min(reach, (maxY - p1.y) / uy);
+    else if (uy < -1e-6) reach = Math.min(reach, (minY - p1.y) / uy);
+    if (!Number.isFinite(reach)) return 1;
+    return Math.max(1, Math.ceil(reach * 2) / 2);
+  }, [p1, p2]);
+  const sliderValue = Math.min(distanceCm, sliderMax);
 
   useEffect(() => {
     const element = wrapRef.current;
@@ -302,8 +331,8 @@ F &= k\,\frac{|q_1 q_2|}{r^2} \\
 \end{aligned}`;
 
   return (
-    <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">
-      <div className="space-y-4">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="min-w-0 space-y-4">
         <div
           ref={wrapRef}
           className="relative aspect-[5/3] w-full overflow-hidden rounded-2xl border border-line bg-white shadow-soft"
@@ -418,11 +447,17 @@ F &= k\,\frac{|q_1 q_2|}{r^2} \\
                 id="jarak-muatan"
                 type="range"
                 min={1}
-                max={36}
+                max={sliderMax}
                 step={0.5}
-                value={Math.min(36, distanceCm)}
+                value={sliderValue}
                 onChange={(event) => updateDistance(Number(event.target.value))}
-                className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-slate-200 accent-brand-600"
+                className="range-slider"
+                style={
+                  {
+                    "--range-accent": "#2563eb",
+                    "--range-fill": `${rangePercent(sliderValue, 1, sliderMax)}%`,
+                  } as CSSProperties
+                }
               />
               <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
                 Menggeser slider memindahkan q₂ pada arah yang sedang aktif.
@@ -497,10 +532,12 @@ function ChargeControl({
         step={0.5}
         value={value}
         onChange={(event) => onChange(Number(event.target.value))}
-        className={cn(
-          "h-1.5 w-full cursor-pointer appearance-none rounded-full bg-slate-200",
-          tone === "red" ? "accent-red-500" : "accent-brand-600",
-        )}
+        className="range-slider"
+        style={
+          {
+            "--range-accent": tone === "red" ? "#ef4444" : "#2563eb",
+          } as CSSProperties
+        }
       />
       <div className="mt-1 flex justify-between text-[10px] font-semibold text-slate-400">
         <span>−10</span>

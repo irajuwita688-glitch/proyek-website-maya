@@ -4,13 +4,9 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
+import { safeRedirectPath } from "@/lib/utils";
 
 export type AuthState = { error?: string };
-
-function safeNext(value: FormDataEntryValue | null) {
-  const next = typeof value === "string" ? value : "/admin";
-  return next.startsWith("/") && !next.startsWith("//") ? next : "/admin";
-}
 
 export async function signInAction(
   _previous: AuthState,
@@ -25,7 +21,7 @@ export async function signInAction(
 
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
-  const next = safeNext(formData.get("next"));
+  const next = safeRedirectPath(formData.get("next"));
 
   if (!email || !password) {
     return { error: "Email dan kata sandi wajib diisi." };
@@ -63,5 +59,5 @@ export async function demoLoginAction(formData: FormData) {
     maxAge: 60 * 60 * 12,
   });
 
-  redirect(safeNext(formData.get("next")));
+  redirect(safeRedirectPath(formData.get("next")));
 }

@@ -1,5 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import { cache } from "react";
 import { getSupabaseServerClient } from "../supabase/server";
 import { isSupabaseConfigured } from "../supabase/config";
 import type {
@@ -73,7 +74,7 @@ async function readDemoDatabase(): Promise<DemoDatabase> {
 /*  Public read API                                                    */
 /* ------------------------------------------------------------------ */
 
-export async function getProfile(): Promise<Profile> {
+export const getProfile = cache(async (): Promise<Profile> => {
   if (isSupabaseConfigured) {
     try {
       const supabase = await getSupabaseServerClient();
@@ -88,14 +89,14 @@ export async function getProfile(): Promise<Profile> {
     } catch (error) {
       console.error("[store] getProfile fallback:", error);
     }
+    return seedProfile;
   }
 
-  if (isSupabaseConfigured) return seedProfile;
   const db = await readDemoDatabase();
   return db.profile ?? seedProfile;
-}
+});
 
-export async function getTopics(): Promise<Topic[]> {
+export const getTopics = cache(async (): Promise<Topic[]> => {
   if (isSupabaseConfigured) {
     try {
       const supabase = await getSupabaseServerClient();
@@ -114,100 +115,112 @@ export async function getTopics(): Promise<Topic[]> {
 
   const db = await readDemoDatabase();
   return [...db.topics].sort((a, b) => a.order_index - b.order_index);
-}
+});
+
+const loadMaterials = cache(
+  async (includeDrafts: boolean): Promise<Material[]> => {
+    if (isSupabaseConfigured) {
+      try {
+        const supabase = await getSupabaseServerClient();
+        if (supabase) {
+          let query = supabase.from("materials").select("*");
+          if (!includeDrafts) query = query.eq("is_published", true);
+          const { data, error } = await query
+            .order("order_index", { ascending: true })
+            .order("created_at", { ascending: true });
+          if (!error && data) return data as Material[];
+        }
+      } catch (error) {
+        console.error("[store] getMaterials fallback:", error);
+      }
+      return includeDrafts
+        ? seedMaterials
+        : seedMaterials.filter((material) => material.is_published);
+    }
+
+    const db = await readDemoDatabase();
+    const materials = includeDrafts
+      ? db.materials
+      : db.materials.filter((material) => material.is_published);
+    return [...materials].sort(
+      (a, b) =>
+        a.order_index - b.order_index ||
+        a.created_at.localeCompare(b.created_at),
+    );
+  },
+);
 
 export async function getMaterials(options?: {
   includeDrafts?: boolean;
 }): Promise<Material[]> {
-  const includeDrafts = options?.includeDrafts ?? false;
-
-  if (isSupabaseConfigured) {
-    try {
-      const supabase = await getSupabaseServerClient();
-      if (supabase) {
-        let query = supabase.from("materials").select("*");
-        if (!includeDrafts) query = query.eq("is_published", true);
-        const { data, error } = await query
-          .order("order_index", { ascending: true })
-          .order("created_at", { ascending: true });
-        if (!error && data) return data as Material[];
-      }
-    } catch (error) {
-      console.error("[store] getMaterials fallback:", error);
-    }
-    return includeDrafts
-      ? seedMaterials
-      : seedMaterials.filter((material) => material.is_published);
-  }
-
-  const db = await readDemoDatabase();
-  const materials = includeDrafts
-    ? db.materials
-    : db.materials.filter((material) => material.is_published);
-  return [...materials].sort(
-    (a, b) => a.order_index - b.order_index || a.created_at.localeCompare(b.created_at),
-  );
+  return loadMaterials(options?.includeDrafts ?? false);
 }
 
-export async function getMaterialBySlug(
-  slug: string,
-  options?: { includeDrafts?: boolean },
-): Promise<Material | null> {
-  const includeDrafts = options?.includeDrafts ?? false;
-
-  if (isSupabaseConfigured) {
-    try {
-      const supabase = await getSupabaseServerClient();
-      if (supabase) {
-        let query = supabase.from("materials").select("*").eq("slug", slug);
-        if (!includeDrafts) query = query.eq("is_published", true);
-        const { data } = await query.maybeSingle();
-        if (data) return data as Material;
-        return null;
+const loadMaterialBySlug = cache(
+  async (slug: string, includeDrafts: boolean): Promise<Material | null> => {
+    if (isSupabaseConfigured) {
+      try {
+        const supabase = await getSupabaseServerClient();
+        if (supabase) {
+          let query = supabase.from("materials").select("*").eq("slug", slug);
+          if (!includeDrafts) query = query.eq("is_published", true);
+          const { data } = await query.maybeSingle();
+          if (data) return data as Material;
+          return null;
+        }
+      } catch (error) {
+        console.error("[store] getMaterialBySlug fallback:", error);
       }
-    } catch (error) {
-      console.error("[store] getMaterialBySlug fallback:", error);
+      return (
+        seedMaterials.find(
+          (material) =>
+            material.slug === slug &&
+            (includeDrafts || material.is_published),
+        ) ?? null
+      );
     }
+
+    const db = await readDemoDatabase();
     return (
-      seedMaterials.find(
+      db.materials.find(
         (material) =>
           material.slug === slug &&
           (includeDrafts || material.is_published),
       ) ?? null
     );
-  }
+  },
+);
 
-  const db = await readDemoDatabase();
-  return (
-    db.materials.find(
-      (material) =>
-        material.slug === slug &&
-        (includeDrafts || material.is_published),
-    ) ?? null
-  );
+export async function getMaterialBySlug(
+  slug: string,
+  options?: { includeDrafts?: boolean },
+): Promise<Material | null> {
+  return loadMaterialBySlug(slug, options?.includeDrafts ?? false);
 }
 
-export async function getMaterialById(id: string): Promise<Material | null> {
-  if (isSupabaseConfigured) {
-    try {
-      const supabase = await getSupabaseServerClient();
-      if (supabase) {
-        const { data } = await supabase
-          .from("materials")
-          .select("*")
-          .eq("id", id)
-          .maybeSingle();
-        return (data as Material) ?? null;
+export const getMaterialById = cache(
+  async (id: string): Promise<Material | null> => {
+    if (isSupabaseConfigured) {
+      try {
+        const supabase = await getSupabaseServerClient();
+        if (supabase) {
+          const { data } = await supabase
+            .from("materials")
+            .select("*")
+            .eq("id", id)
+            .maybeSingle();
+          return (data as Material) ?? null;
+        }
+      } catch (error) {
+        console.error("[store] getMaterialById fallback:", error);
       }
-    } catch (error) {
-      console.error("[store] getMaterialById fallback:", error);
+      return seedMaterials.find((material) => material.id === id) ?? null;
     }
-    return seedMaterials.find((material) => material.id === id) ?? null;
-  }
 
-  const db = await readDemoDatabase();
-  return db.materials.find((material) => material.id === id) ?? null;
-}
+    const db = await readDemoDatabase();
+    return db.materials.find((material) => material.id === id) ?? null;
+  },
+);
 
 /* ------------------------------------------------------------------ */
 /*  Profile mutations                                                  */

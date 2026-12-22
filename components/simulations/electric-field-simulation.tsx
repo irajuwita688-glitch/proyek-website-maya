@@ -12,10 +12,12 @@ import {
   Trash2,
 } from "lucide-react";
 import {
+  useDeferredValue,
   useEffect,
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { Tex } from "@/components/math/tex";
@@ -148,10 +150,14 @@ export function ElectricFieldSimulation() {
     () => electricPotential(sensor, charges),
     [sensor, charges],
   );
+  // Field-line tracing is the most expensive part of the render loop. Let
+  // React defer it while charges are being dragged so the canvas stays
+  // responsive on phones.
+  const deferredCharges = useDeferredValue(charges);
   const lines = useMemo(
     () =>
-      buildFieldLines(charges, { width: WORLD_W, height: WORLD_H }, 0.85),
-    [charges],
+      buildFieldLines(deferredCharges, { width: WORLD_W, height: WORLD_H }, 0.85),
+    [deferredCharges],
   );
   const netCharge = charges.reduce((total, charge) => total + charge.q, 0);
 
@@ -397,8 +403,8 @@ export function ElectricFieldSimulation() {
   const equation = String.raw`\vec{E} = (${texSci(field.ex)})\,\hat{i} + (${texSci(field.ey)})\,\hat{j}\ \text{N/C}`;
 
   return (
-    <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_23rem]">
-      <div className="space-y-4">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,1fr)_23rem]">
+      <div className="min-w-0 space-y-4">
         <div
           ref={wrapRef}
           className="relative aspect-[5/3] w-full overflow-hidden rounded-2xl border border-line bg-white shadow-soft"
@@ -583,7 +589,17 @@ export function ElectricFieldSimulation() {
                         onChange={(event) =>
                           updateCharge(charge.id, Number(event.target.value))
                         }
-                        className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-slate-200 accent-brand-600"
+                        className="range-slider"
+                        style={
+                          {
+                            "--range-accent":
+                              charge.q > 0
+                                ? "#ef4444"
+                                : charge.q < 0
+                                  ? "#2563eb"
+                                  : "#94a3b8",
+                          } as CSSProperties
+                        }
                         aria-label={`Ubah besar muatan q${index + 1}`}
                       />
                       <div className="mt-1 flex justify-between text-[10px] font-semibold text-slate-400">

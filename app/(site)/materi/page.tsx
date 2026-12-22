@@ -12,7 +12,10 @@ import {
 import Link from "next/link";
 import { MascotCharacter } from "@/components/mascot/mascot-character";
 import { Tex } from "@/components/math/tex";
-import { Badge } from "@/components/ui/badge";
+import {
+  ChapterReadBadge,
+  StudyProgressSummary,
+} from "@/components/learning/study-progress";
 import { buttonStyles } from "@/components/ui/button";
 import { getMaterials, getTopics } from "@/lib/data/store";
 import { CHAPTER_FORMULAS } from "@/lib/formulas";
@@ -24,6 +27,22 @@ export const metadata: Metadata = {
   title: "Materi Listrik Statis",
   description:
     "Lima bab Listrik Statis: muatan listrik, Hukum Coulomb, medan listrik, potensial listrik, serta kapasitor dan penerapannya.",
+  alternates: { canonical: "/materi" },
+  openGraph: {
+    title: "Materi Listrik Statis · Maya Olinvia",
+    description:
+      "Lima bab Listrik Statis dengan rumus yang dirender rapi, contoh soal, pembahasan, dan mode fokus untuk mengajar.",
+    url: "/materi",
+    type: "website",
+    images: [
+      {
+        url: "/og-cover.png",
+        width: 1200,
+        height: 630,
+        alt: "Maya Olinvia · Belajar Fisika Listrik Statis",
+      },
+    ],
+  },
 };
 
 export default async function MateriPage() {
@@ -103,6 +122,12 @@ export default async function MateriPage() {
               </span>
             </div>
 
+            <div className="mb-5">
+              <StudyProgressSummary
+                slugs={materials.map((material) => material.slug)}
+              />
+            </div>
+
             {materials.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-line bg-white p-10 text-center">
                 <p className="text-sm font-bold text-ink">
@@ -126,7 +151,10 @@ export default async function MateriPage() {
 
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <Badge variant="brand">Bab {material.order_index}</Badge>
+                        <span className="inline-flex items-center rounded-full bg-brand-50 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.08em] text-brand-700 ring-1 ring-inset ring-brand-100">
+                          Bab {material.order_index}
+                        </span>
+                        <ChapterReadBadge slug={material.slug} />
                         <span className="text-[10.5px] font-medium text-slate-400">
                           Diperbarui {formatDate(material.updated_at)}
                         </span>

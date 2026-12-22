@@ -22,6 +22,22 @@ export const metadata: Metadata = {
   title: "Laboratorium Simulasi Listrik Statis",
   description:
     "Simulasi interaktif Hukum Coulomb dan medan listrik: geser muatan, ubah jarak, dan amati gaya serta garis medan secara real-time.",
+  alternates: { canonical: "/simulasi" },
+  openGraph: {
+    title: "Laboratorium Simulasi Listrik Statis · Maya Olinvia",
+    description:
+      "Geser muatan, ubah jarak, dan amati gaya Coulomb serta garis medan listrik secara real-time di laboratorium virtual.",
+    url: "/simulasi",
+    type: "website",
+    images: [
+      {
+        url: "/og-cover.png",
+        width: 1200,
+        height: 630,
+        alt: "Maya Olinvia · Belajar Fisika Listrik Statis",
+      },
+    ],
+  },
 };
 
 const TEACHING_STEPS = [

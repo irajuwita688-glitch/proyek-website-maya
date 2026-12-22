@@ -23,11 +23,15 @@ Maskot **Elektra** menemani pengunjung dengan gelembung tips, animasi, dan reaks
 - **Rumus KaTeX** yang tajam di layar besar maupun ponsel.
 - **Kotak pembahasan** yang bisa dibuka-tutup untuk contoh soal dan cek pemahaman.
 - **Mode Fokus** — layar penuh, teks dapat diperbesar hingga 135%, sidebar disembunyikan. Cocok untuk proyektor kelas.
-- **Cetak** materi langsung dari browser, dengan tata letak khusus print.
-- **Simulasi Hukum Coulomb** — geser muatan di kanvas atau gunakan slider; panah gaya, jarak, dan nilai gaya diperbarui real-time.
-- **Simulasi Medan Listrik** — 1–4 muatan, garis medan, sensor yang bisa digeser, preset skenario, serta nilai vektor medan, potensial, dan arah.
+- **Cetak** materi langsung dari browser, dengan tata letak khusus print (sidebar, toolbar, dan header tidak ikut tercetak).
+- **Progres belajar** — tandai bab yang sudah dipelajari di akhir materi; ringkasan dan lencana “Selesai” muncul di halaman Materi. Progres disimpan di perangkat pengunjung (localStorage), tanpa akun.
+- **Bagikan materi** — di ponsel/tablet (layar sentuh) membuka lembar berbagi sistem lewat Web Share API; di desktop menyalin tautan materi ke papan klip dengan konfirmasi “Tersalin!” dan status untuk pembaca layar.
+- **Simulasi Hukum Coulomb** — geser muatan di kanvas atau gunakan slider; panah gaya, jarak, dan nilai gaya diperbarui real-time. Rentang slider jarak menyesuaikan ruang kanvas.
+- **Simulasi Medan Listrik** — 1–4 muatan, garis medan, sensor yang bisa digeser, preset skenario, serta nilai vektor medan, potensial, dan arah. Garis medan dihitung dengan `useDeferredValue` agar tetap mulus saat muatan digeser.
+- **Navigasi keyboard** — tab simulasi mendukung tombol panah, Home, dan End; slider dan tombol memiliki fokus yang jelas.
 - **Maskot Elektra** — tips per halaman, reaksi klik, dan tombol sembunyikan yang diingat browser.
-- Responsif penuh, ramah keyboard, dan menghormati preferensi *reduced motion*.
+- Responsif penuh, ramah keyboard, dan menghormati preferensi *reduced motion* (`MotionConfig reducedMotion="user"`).
+- **SEO & PWA** — metadata Open Graph/Twitter dengan sampul 1200×630, `robots.txt`, `sitemap.xml` dinamis, manifest, serta ikon aplikasi.
 
 ### Untuk pengelola (Maya)
 
@@ -35,10 +39,12 @@ Maskot **Elektra** menemani pengunjung dengan gelembung tips, animasi, dan reaks
 - Dashboard dengan statistik materi, status terbit/draft, dan progres per topik.
 - **CRUD materi** lengkap.
 - Editor Markdown + LaTeX dengan **pratinjau langsung** memakai renderer yang sama dengan halaman publik.
+- Pintasan **Ctrl/⌘ + S** untuk menyimpan materi, indikator perubahan belum disimpan, dan peringatan sebelum meninggalkan halaman dengan perubahan yang belum disimpan.
 - Tombol sisipan cepat: rumus inline, rumus blok, blok pembahasan, dan tabel.
-- Unggah gambar (materi dan foto profil) ke Supabase Storage, atau ke penyimpanan lokal pada mode demo (maksimal 5 MB).
-- **Halaman Profil pemilik** (`/admin/profil`) untuk mengganti foto, nama, peran, institusi, dan bio. Foto tampil di kartu portofolio beranda, lencana identitas hero, dan avatar dashboard. Foto bawaan tersimpan di `public/profil/foto-maya.jpg`.
-- Atur topik, nomor urut bab, slug otomatis, dan status publikasi.
+- Unggah gambar (materi dan foto profil) ke Supabase Storage, atau ke penyimpanan lokal pada mode demo (maksimal 5 MB). Hanya JPG, PNG, WebP, GIF, dan AVIF yang diterima; isi berkas diverifikasi lewat tanda tangan biner dan SVG ditolak demi keamanan.
+- **Halaman Profil pemilik** (`/admin/profil`) untuk mengganti foto, nama, peran, institusi, dan bio. Foto tampil di kartu portofolio beranda, lencana identitas hero, halaman detail materi, dan avatar dashboard. Foto bawaan tersimpan di `public/profil/foto-maya.jpg`. Memilih berkas baru akan menghapus pilihan berkas lama saat Anda beralih ke tautan URL atau menandai hapus foto; tombol “Batalkan” pada nama berkas membatalkan unggahan dan kembali memakai foto dari tautan.
+- Atur topik, nomor urut bab, slug otomatis, dan status publikasi. Identitas di hero, footer, detail materi, dan sidebar admin diambil dari profil (satu sumber data).
+- Validasi server untuk panjang judul/ringkasan/isi, nomor urut bab 1–99, dan format tautan foto (`/path` lokal atau `http(s)://`).
 
 ---
 
@@ -208,12 +214,18 @@ app/
     profil/               Foto & identitas pemilik website
     actions.ts            Server action CRUD, profil & upload
   api/uploads/            Penyaji gambar lokal (mode demo)
+  manifest.ts             Manifest PWA
+  robots.ts               Aturan crawler
+  sitemap.ts              Sitemap dinamis (halaman + materi terbit)
+  layout.tsx              Font, metadata global, MotionProvider
 components/
   admin/                  Shell, editor materi, editor profil
+  learning/               Progres belajar (localStorage)
   mascot/                 Karakter & asisten Elektra
   math/                   Renderer Markdown/KaTeX & accordion
   simulations/            Coulomb, medan listrik, tab
   ui/                     Tombol, kartu, badge, field, toggle
+  motion-provider.tsx     MotionConfig reducedMotion="user"
 lib/
   data/                   Seed kurikulum + store (Supabase/lokal)
   supabase/               Klien browser, server, konfigurasi
@@ -242,8 +254,11 @@ schema.sql                Skema Supabase lengkap + data awal
 
 - Perhitungan simulasi memakai satuan SI di balik layar; tampilan memakai mikro-coulomb (µC), sentimeter (cm), N, dan N/C.
 - Konstanta Coulomb: $k \approx 8{,}99 \times 10^9\ \text{N}\cdot\text{m}^2/\text{C}^2$.
-- Semua halaman data memakai `force-dynamic` agar perubahan admin langsung terlihat.
-- RLS: publik hanya dapat membaca profil, topik, dan materi yang berstatus terbit; operasi tulis memerlukan pengguna terautentikasi.
+- Semua halaman data memakai `force-dynamic` agar perubahan admin langsung terlihat. Pembacaan `getProfile`, `getTopics`, `getMaterials`, dan `getMaterialById` dibungkus `React.cache()` agar tidak diulang dalam satu request.
+- Header keamanan dari `next.config.ts`: `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (kamera/mikrofon/lokasi dimatikan), dan `poweredByHeader: false`.
+- Berkas unggahan lokal disajikan lewat `/api/uploads/...` dengan `nosniff` dan `Content-Security-Policy: default-src 'none'; sandbox`; nama berkas dinormalisasi dan ekstensi mengikuti tipe MIME yang lolos verifikasi.
+- Redirect setelah login dibatasi ke path same-origin (`safeRedirectPath`) untuk mencegah open redirect.
+- Animasi Framer Motion global menghormati `prefers-reduced-motion`; CSS juga mematikan animasi/transisi bagi pengguna yang memilih opsi tersebut.
 - Bila variabel Supabase tidak diisi, aplikasi tetap berjalan penuh dalam mode demo tanpa error.
 
 ---

@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { Compass, Gauge, Sparkles } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
 import { cn } from "@/lib/utils";
 import { CoulombSimulation } from "./coulomb-simulation";
 import { ElectricFieldSimulation } from "./electric-field-simulation";
@@ -24,8 +24,35 @@ const TABS = [
   },
 ];
 
+type TabId = (typeof TABS)[number]["id"];
+
 export function SimulationTabs() {
-  const [active, setActive] = useState<"coulomb" | "field">("coulomb");
+  const [active, setActive] = useState<TabId>("coulomb");
+  const tabRefs = useRef<Partial<Record<TabId, HTMLButtonElement | null>>>({});
+
+  const selectTab = (id: TabId, focus = false) => {
+    setActive(id);
+    if (focus) tabRefs.current[id]?.focus();
+  };
+
+  const handleTabKeyDown = (
+    event: KeyboardEvent<HTMLButtonElement>,
+    index: number,
+  ) => {
+    let nextIndex: number | null = null;
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+      nextIndex = (index + 1) % TABS.length;
+    } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+      nextIndex = (index - 1 + TABS.length) % TABS.length;
+    } else if (event.key === "Home") {
+      nextIndex = 0;
+    } else if (event.key === "End") {
+      nextIndex = TABS.length - 1;
+    }
+    if (nextIndex === null) return;
+    event.preventDefault();
+    selectTab(TABS[nextIndex].id, true);
+  };
 
   return (
     <div>
@@ -34,17 +61,22 @@ export function SimulationTabs() {
         aria-label="Pilih simulasi"
         className="grid gap-2 rounded-2xl border border-line bg-canvas p-1.5 sm:grid-cols-2"
       >
-        {TABS.map((tab) => {
+        {TABS.map((tab, index) => {
           const selected = active === tab.id;
           return (
             <button
               key={tab.id}
+              ref={(node) => {
+                tabRefs.current[tab.id] = node;
+              }}
               type="button"
               role="tab"
               aria-selected={selected}
               aria-controls={`panel-${tab.id}`}
               id={`tab-${tab.id}`}
-              onClick={() => setActive(tab.id)}
+              tabIndex={selected ? 0 : -1}
+              onClick={() => selectTab(tab.id)}
+              onKeyDown={(event) => handleTabKeyDown(event, index)}
               className={cn(
                 "relative flex items-center gap-3 rounded-xl px-4 py-3 text-left transition-all duration-200",
                 selected

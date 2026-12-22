@@ -91,15 +91,15 @@ export default async function HomePage() {
             <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-[12.5px] font-semibold text-slate-600">
               <span className="inline-flex items-center gap-1.5">
                 <GraduationCap size={15} className="text-brand-600" />
-                Universitas Nurul Huda
+                {profile.university}
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <Atom size={15} className="text-brand-600" />
-                Pendidikan Fisika
+                {profile.department}
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <BookOpen size={15} className="text-brand-600" />
-                Fakultas Ilmu Pendidikan
+                {profile.faculty}
               </span>
             </div>
 
@@ -211,6 +211,9 @@ export default async function HomePage() {
                 <img
                   src={profile.avatar_url}
                   alt={`Foto ${profile.full_name}`}
+                  width={96}
+                  height={96}
+                  decoding="async"
                   className="h-9 w-9 rounded-full object-cover object-[50%_28%] ring-2 ring-brand-100"
                 />
               ) : (
@@ -222,8 +225,8 @@ export default async function HomePage() {
                 <span className="block text-[11.5px] font-extrabold leading-tight text-ink">
                   {profile.full_name}
                 </span>
-                <span className="block text-[10px] font-semibold text-brand-600">
-                  Pendidikan Fisika
+                <span className="block max-w-[10rem] truncate text-[10px] font-semibold text-brand-600">
+                  {profile.department}
                 </span>
               </span>
             </div>
@@ -280,7 +283,10 @@ export default async function HomePage() {
               Peta belajar
             </p>
             <h2 className="mt-2 text-3xl font-extrabold tracking-[-0.03em] text-ink sm:text-4xl">
-              Lima bab, satu alur yang runtut.
+              {chapters.length === 5
+                ? "Lima bab"
+                : `${chapters.length || "Belum ada"} bab`}
+              , satu alur yang runtut.
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-[15px]">
               Mulai dari konsep paling dasar, lalu naik perlahan sampai
@@ -616,6 +622,9 @@ export default async function HomePage() {
                         <img
                           src={profile.avatar_url}
                           alt={`Foto ${profile.full_name}`}
+                          width={720}
+                          height={958}
+                          decoding="async"
                           className="h-full w-full object-cover"
                         />
                       ) : (

@@ -3,6 +3,8 @@
 import {
   ArrowLeft,
   ArrowRight,
+  Check,
+  CheckCircle2,
   ChevronLeft,
   Maximize2,
   Minimize2,
@@ -10,12 +12,17 @@ import {
   Plus,
   Presentation,
   Printer,
+  Share2,
   Sparkles,
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { MarkdownMathRenderer } from "@/components/math/markdown-math-renderer";
 import { MascotCharacter } from "@/components/mascot/mascot-character";
+import {
+  StudyCompleteToggle,
+  useCompletedSlugs,
+} from "@/components/learning/study-progress";
 import { cn } from "@/lib/utils";
 
 type ChapterLink = {
@@ -23,6 +30,34 @@ type ChapterLink = {
   slug: string;
   order_index: number;
 };
+
+type ShareState = "idle" | "copied" | "shared" | "error";
+
+/** Native share sheets make sense on touch devices; desktops copy the link. */
+function prefersNativeShare() {
+  if (typeof navigator.share !== "function") return false;
+  const touch =
+    navigator.maxTouchPoints > 0 ||
+    window.matchMedia?.("(pointer: coarse)").matches;
+  return Boolean(touch);
+}
+
+async function copyToClipboard(text: string) {
+  if (navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+  const textarea = document.createElement("textarea");
+  textarea.value = text;
+  textarea.setAttribute("readonly", "");
+  textarea.style.position = "fixed";
+  textarea.style.opacity = "0";
+  document.body.appendChild(textarea);
+  textarea.select();
+  const ok = document.execCommand("copy");
+  document.body.removeChild(textarea);
+  if (!ok) throw new Error("Clipboard tidak tersedia");
+}
 
 export function ArticleReader({
   content,
@@ -42,7 +77,10 @@ export function ArticleReader({
   const [focus, setFocus] = useState(false);
   const [scale, setScale] = useState(1);
   const [progress, setProgress] = useState(0);
+  const [shareState, setShareState] = useState<ShareState>("idle");
   const requestedFullscreen = useRef(false);
+  const shareTimer = useRef<number | null>(null);
+  const { completed, ready } = useCompletedSlugs();
 
   useEffect(() => {
     document.body.classList.toggle("focus-mode", focus);
@@ -100,6 +138,12 @@ export function ArticleReader({
     };
   }, []);
 
+  useEffect(() => {
+    return () => {
+      if (shareTimer.current) window.clearTimeout(shareTimer.current);
+    };
+  }, []);
+
   const toggleFocus = async () => {
     const nextFocus = !focus;
     setFocus(nextFocus);
@@ -120,12 +164,44 @@ export function ArticleReader({
     }
   };
 
+  const flashShareState = (state: ShareState) => {
+    setShareState(state);
+    if (shareTimer.current) window.clearTimeout(shareTimer.current);
+    shareTimer.current = window.setTimeout(() => setShareState("idle"), 2200);
+  };
+
+  const handleShare = async () => {
+    const url = window.location.href.split("#")[0];
+    if (prefersNativeShare()) {
+      try {
+        await navigator.share({ title: document.title, url });
+        flashShareState("shared");
+        return;
+      } catch (error) {
+        // User closed the share sheet: no feedback needed.
+        if ((error as DOMException | undefined)?.name === "AbortError") return;
+        // Any other failure falls back to copying the link below.
+      }
+    }
+
+    try {
+      await copyToClipboard(url);
+      flashShareState("copied");
+    } catch {
+      flashShareState("error");
+    }
+  };
+
   return (
     <>
       <div
         className="fixed left-0 top-0 z-[60] h-0.5 bg-gradient-to-r from-brand-600 via-brand-500 to-amber-400 transition-[width] duration-150"
         style={{ width: `${progress}%` }}
-        aria-hidden
+        role="progressbar"
+        aria-label="Progres membaca halaman"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(progress)}
       />
 
       <div className="article-grid mx-auto grid w-full max-w-6xl gap-10 px-5 py-10 sm:px-8 lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-12 lg:py-12">
@@ -134,6 +210,7 @@ export function ArticleReader({
             <button
               type="button"
               onClick={toggleFocus}
+              aria-pressed={focus}
               className={cn(
                 "inline-flex h-9 items-center gap-2 rounded-lg px-3 text-[12px] font-bold transition",
                 focus
@@ -159,7 +236,10 @@ export function ArticleReader({
               >
                 <Minus size={14} />
               </button>
-              <span className="w-12 text-center font-mono text-[11px] font-bold text-slate-500">
+              <span
+                className="w-12 text-center font-mono text-[11px] font-bold text-slate-500"
+                aria-label={`Ukuran teks ${Math.round(scale * 100)} persen`}
+              >
                 {Math.round(scale * 100)}%
               </span>
               <button
@@ -185,6 +265,37 @@ export function ArticleReader({
               <Printer size={14} />
               <span className="hidden sm:inline">Cetak</span>
             </button>
+
+            <button
+              type="button"
+              onClick={handleShare}
+              className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-white px-3 text-[12px] font-bold text-slate-600 transition hover:bg-slate-50"
+              aria-label="Bagikan tautan materi"
+            >
+              {shareState === "copied" || shareState === "shared" ? (
+                <Check size={14} className="text-emerald-600" />
+              ) : (
+                <Share2 size={14} />
+              )}
+              <span className="hidden sm:inline">
+                {shareState === "copied"
+                  ? "Tersalin!"
+                  : shareState === "shared"
+                    ? "Terbagi"
+                    : shareState === "error"
+                      ? "Gagal menyalin"
+                      : "Bagikan"}
+              </span>
+            </button>
+            <span className="sr-only" role="status" aria-live="polite">
+              {shareState === "copied"
+                ? "Tautan materi berhasil disalin ke papan klip."
+                : shareState === "shared"
+                  ? "Tautan materi berhasil dibagikan."
+                  : shareState === "error"
+                    ? "Tautan materi gagal disalin."
+                    : ""}
+            </span>
 
             {focus ? (
               <button
@@ -212,7 +323,19 @@ export function ArticleReader({
             <MarkdownMathRenderer content={content} />
           </div>
 
-          <div className="no-print mt-12 grid gap-3 border-t border-line pt-6 sm:grid-cols-2">
+          <div className="no-print mt-10 flex flex-col items-start gap-3 rounded-2xl border border-emerald-200 bg-gradient-to-r from-emerald-50 via-white to-brand-50 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-[12.5px] font-extrabold text-ink">
+                Sudah selesai membaca bab ini?
+              </p>
+              <p className="mt-0.5 text-[11px] leading-relaxed text-slate-500">
+                Tandai agar progres belajarmu tercatat di halaman Materi.
+              </p>
+            </div>
+            <StudyCompleteToggle slug={currentSlug} />
+          </div>
+
+          <div className="no-print mt-6 grid gap-3 border-t border-line pt-6 sm:grid-cols-2">
             {prev ? (
               <Link
                 href={`/materi/${prev.slug}`}
@@ -227,12 +350,15 @@ export function ArticleReader({
                 </p>
               </Link>
             ) : (
-              <div className="hidden sm:block" />
+              <div className="hidden sm:block" aria-hidden />
             )}
             {next ? (
               <Link
                 href={`/materi/${next.slug}`}
-                className="group rounded-xl border border-line bg-white p-4 text-right transition hover:border-brand-200 hover:shadow-soft"
+                className={cn(
+                  "group rounded-xl border border-line bg-white p-4 text-right transition hover:border-brand-200 hover:shadow-soft",
+                  !prev && "sm:col-start-2",
+                )}
               >
                 <p className="flex items-center justify-end gap-1.5 text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
                   Bab selanjutnya
@@ -254,10 +380,12 @@ export function ArticleReader({
             <ol className="mt-3 space-y-1">
               {chapters.map((chapter) => {
                 const active = chapter.slug === currentSlug;
+                const done = ready && completed.includes(chapter.slug);
                 return (
                   <li key={chapter.slug}>
                     <Link
                       href={`/materi/${chapter.slug}`}
+                      aria-current={active ? "page" : undefined}
                       className={cn(
                         "flex items-start gap-2.5 rounded-lg px-2.5 py-2 text-[12px] font-semibold leading-snug transition",
                         active
@@ -273,7 +401,14 @@ export function ArticleReader({
                       >
                         {String(chapter.order_index).padStart(2, "0")}
                       </span>
-                      {chapter.title}
+                      <span className="min-w-0 flex-1">{chapter.title}</span>
+                      {done ? (
+                        <CheckCircle2
+                          size={13}
+                          className="mt-0.5 shrink-0 text-emerald-500"
+                          aria-label="Sudah dipelajari"
+                        />
+                      ) : null}
                     </Link>
                   </li>
                 );

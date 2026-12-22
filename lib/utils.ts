@@ -80,3 +80,29 @@ export function formatNumber(value: number, digits = 2) {
 export function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
 }
+
+/** Position of a value inside a range as a 0–100 percentage. */
+export function rangePercent(value: number, min: number, max: number) {
+  if (max <= min) return 0;
+  return Math.min(100, Math.max(0, ((value - min) / (max - min)) * 100));
+}
+
+/**
+ * Restricts post-login redirects to same-origin paths so crafted links such as
+ * `//contoh.com` or `/\contoh.com` cannot send admins to another site.
+ */
+export function safeRedirectPath(
+  value: FormDataEntryValue | string | null | undefined,
+  fallback = "/admin",
+) {
+  if (typeof value !== "string") return fallback;
+  const trimmed = value.trim();
+  if (
+    !trimmed.startsWith("/") ||
+    trimmed.startsWith("//") ||
+    trimmed.startsWith("/\\")
+  ) {
+    return fallback;
+  }
+  return trimmed;
+}

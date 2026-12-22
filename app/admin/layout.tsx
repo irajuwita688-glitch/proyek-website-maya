@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { requireAdmin } from "@/lib/auth";
+import { getProfile } from "@/lib/data/store";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +16,20 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const user = await requireAdmin("/admin");
+  const [user, profile] = await Promise.all([
+    requireAdmin("/admin"),
+    getProfile(),
+  ]);
 
-  return <AdminShell user={user}>{children}</AdminShell>;
+  return (
+    <AdminShell
+      user={user}
+      profile={{
+        fullName: profile.full_name || "Maya Olinvia",
+        avatarUrl: profile.avatar_url,
+      }}
+    >
+      {children}
+    </AdminShell>
+  );
 }
