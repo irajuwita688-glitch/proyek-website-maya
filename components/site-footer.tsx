@@ -4,10 +4,12 @@ import {
   BookOpen,
   FlaskConical,
   GraduationCap,
+  Mail,
   Sparkles,
 } from "lucide-react";
 import Link from "next/link";
 import { BrandMark } from "@/components/brand-logo";
+import { OWNER_EMAIL } from "@/lib/site";
 import type { Profile } from "@/lib/types";
 
 const LINKS = [
@@ -52,6 +54,22 @@ export function SiteFooter({ profile }: { profile: Profile }) {
                 Vercel
               </span>
             </div>
+            <a
+              href={`mailto:${OWNER_EMAIL}`}
+              data-testid="footer-owner-email"
+              className="mt-5 flex w-full max-w-sm items-start gap-2.5 rounded-xl border border-line bg-canvas px-3 py-2.5 transition hover:border-brand-200 hover:bg-brand-50/60"
+              aria-label={`Kirim email ke pengelola website, ${OWNER_EMAIL}`}
+            >
+              <Mail size={15} className="mt-0.5 shrink-0 text-brand-500" />
+              <span className="min-w-0">
+                <span className="block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
+                  Kontak pemilik &amp; pengelola website
+                </span>
+                <span className="mt-0.5 block break-all text-[12.5px] font-semibold text-slate-700">
+                  {OWNER_EMAIL}
+                </span>
+              </span>
+            </a>
           </div>
 
           <div>

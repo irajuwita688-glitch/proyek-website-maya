@@ -73,6 +73,23 @@ export type FieldLine = {
   forward: boolean;
 };
 
+export type FieldLineOptions = {
+  /** Jumlah garis maksimum per muatan (default 22). */
+  maxLinesPerCharge?: number;
+  /** Jumlah garis minimum per muatan (default 7). */
+  minLinesPerCharge?: number;
+  /** Radius awal garis dari pusat muatan, dalam cm (default 0.85). */
+  seedRadius?: number;
+  /** Jarak dari muatan tujuan agar garis dianggap "masuk", dalam cm (default 0.42). */
+  captureRadius?: number;
+  /** Panjang langkah integrasi, dalam cm (default 0.14). */
+  stepCm?: number;
+  /** Batas langkah per garis (default 2200). */
+  maxSteps?: number;
+  /** Sudut awal sebaran garis, dalam radian (default 0.18). */
+  phase?: number;
+};
+
 /**
  * Trace a field line from a seed point. `direction` 1 follows the field,
  * -1 walks against it (used to grow lines out of negative charges).
@@ -84,6 +101,7 @@ export function traceFieldLine(
   direction: 1 | -1,
   stepCm = 0.14,
   maxSteps = 2200,
+  captureRadius = 0.42,
 ): Point[] {
   const points: Point[] = [{ ...seed }];
   let current = { ...seed };
@@ -107,7 +125,7 @@ export function traceFieldLine(
 
     let landedOnCharge = false;
     for (const charge of charges) {
-      if (Math.hypot(next.x - charge.x, next.y - charge.y) < 0.42) {
+      if (Math.hypot(next.x - charge.x, next.y - charge.y) < captureRadius) {
         points.push({ x: charge.x, y: charge.y });
         landedOnCharge = true;
         break;
@@ -132,7 +150,18 @@ export function buildFieldLines(
   charges: Charge[],
   bounds: { width: number; height: number },
   density = 1,
+  options: FieldLineOptions = {},
 ): FieldLine[] {
+  const {
+    maxLinesPerCharge = 22,
+    minLinesPerCharge = 7,
+    seedRadius = 0.85,
+    captureRadius = 0.42,
+    stepCm = 0.14,
+    maxSteps = 2200,
+    phase = 0.18,
+  } = options;
+
   const hasPositive = charges.some((charge) => charge.q > 0);
   const seeds = charges.filter((charge) =>
     hasPositive ? charge.q > 0 : charge.q < 0,
@@ -141,19 +170,29 @@ export function buildFieldLines(
 
   for (const charge of seeds) {
     const count = Math.min(
-      22,
-      Math.max(7, Math.round(Math.abs(charge.q) * 1.4 * density) + 6),
+      maxLinesPerCharge,
+      Math.max(
+        minLinesPerCharge,
+        Math.round(Math.abs(charge.q) * 1.4 * density) + 6,
+      ),
     );
-    const radius = 0.85;
 
     for (let index = 0; index < count; index += 1) {
-      const angle = (index / count) * Math.PI * 2 + 0.18;
+      const angle = (index / count) * Math.PI * 2 + phase;
       const seed = {
-        x: charge.x + Math.cos(angle) * radius,
-        y: charge.y + Math.sin(angle) * radius,
+        x: charge.x + Math.cos(angle) * seedRadius,
+        y: charge.y + Math.sin(angle) * seedRadius,
       };
       const direction = charge.q > 0 ? 1 : -1;
-      const points = traceFieldLine(seed, charges, bounds, direction);
+      const points = traceFieldLine(
+        seed,
+        charges,
+        bounds,
+        direction,
+        stepCm,
+        maxSteps,
+        captureRadius,
+      );
       if (points.length > 4) {
         lines.push({ points, forward: direction === 1 });
       }
@@ -161,6 +200,59 @@ export function buildFieldLines(
   }
 
   return lines;
+}
+
+export type ForceVector = {
+  fx: number;
+  fy: number;
+  magnitude: number;
+  angle: number;
+};
+
+/**
+ * Total electric force (newton) on `target` caused by all other charges.
+ * Coordinates in cm, charges in µC. A positive fx/fy points along +x/+y.
+ */
+export function electricForceOn(
+  target: Charge,
+  charges: Charge[],
+): ForceVector {
+  let fx = 0;
+  let fy = 0;
+
+  for (const other of charges) {
+    if (other.id === target.id) continue;
+    const dx = (target.x - other.x) / 100;
+    const dy = (target.y - other.y) / 100;
+    const r2 = dx * dx + dy * dy;
+    if (r2 < 1e-10) continue;
+    const r = Math.sqrt(r2);
+    const signed =
+      (K_COULOMB * (target.q * 1e-6) * (other.q * 1e-6)) / r2;
+    fx += signed * (dx / r);
+    fy += signed * (dy / r);
+  }
+
+  return {
+    fx,
+    fy,
+    magnitude: Math.hypot(fx, fy),
+    angle: Math.atan2(fy, fx),
+  };
+}
+
+/** Rata-rata jarak semua pasangan partikel (cm). Nol bila kurang dari dua. */
+export function meanPairDistance(points: Point[]) {
+  if (points.length < 2) return 0;
+  let total = 0;
+  let pairs = 0;
+  for (let i = 0; i < points.length; i += 1) {
+    for (let j = i + 1; j < points.length; j += 1) {
+      total += Math.hypot(points[i].x - points[j].x, points[i].y - points[j].y);
+      pairs += 1;
+    }
+  }
+  return pairs > 0 ? total / pairs : 0;
 }
 
 /** Format a charge for display, e.g. "+6 µC". */

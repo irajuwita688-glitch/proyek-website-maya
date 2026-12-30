@@ -18,7 +18,7 @@ const jetbrains = JetBrains_Mono({
 
 const SITE_TITLE = "Maya Olinvia · Belajar Fisika Listrik Statis";
 const SITE_DESCRIPTION =
-  "Portofolio akademik dan media pembelajaran fisika interaktif Listrik Statis: materi lengkap, simulasi Hukum Coulomb, dan visualisasi medan listrik.";
+  "Portofolio akademik dan media pembelajaran fisika interaktif Listrik Statis: materi lengkap dan tiga laboratorium virtual (rambut berdiri, tangkap partikel, serta medan listrik 3D).";
 
 export const metadata: Metadata = {
   metadataBase: new URL(

@@ -8,6 +8,7 @@ import {
   Clock3,
   FlaskConical,
   GraduationCap,
+  Mail,
   MousePointerClick,
   Presentation,
   Quote,
@@ -22,6 +23,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonStyles } from "@/components/ui/button";
 import { getMaterials, getProfile } from "@/lib/data/store";
 import { CHAPTER_FORMULAS } from "@/lib/formulas";
+import { OWNER_EMAIL } from "@/lib/site";
 import { readingTime } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -143,7 +145,7 @@ export default async function HomePage() {
                   Simulasi
                 </dt>
                 <dd className="mt-1 text-2xl font-extrabold tracking-tight text-ink">
-                  2
+                  3
                   <span className="ml-1 text-xs font-bold text-muted">lab</span>
                 </dd>
               </div>
@@ -252,8 +254,8 @@ export default async function HomePage() {
             },
             {
               icon: MousePointerClick,
-              title: "Simulasi real-time",
-              text: "Geser muatan dan lihat gaya serta garis medan berubah seketika.",
+              title: "3 lab virtual",
+              text: "Rambut berdiri, tangkap partikel, dan jelajahi medan listrik 3D.",
             },
             {
               icon: Presentation,
@@ -403,19 +405,20 @@ export default async function HomePage() {
                 Laboratorium virtual
               </div>
               <h2 className="mt-4 max-w-xl text-3xl font-extrabold leading-[1.12] tracking-[-0.03em] text-white sm:text-[2.6rem]">
-                Lihat gaya listrik bekerja, bukan hanya di buku.
+                Tiga laboratorium virtual, satu pengalaman belajar.
               </h2>
               <p className="mt-4 max-w-lg text-sm leading-relaxed text-brand-100/80 sm:text-[15px]">
-                Geser muatan, ubah jarak, dan amati panah gaya serta garis medan
-                berubah seketika. Dirancang untuk demonstrasi di depan kelas
-                maupun eksplorasi mandiri.
+                Coba eksperimen rambut berdiri di generator Van de Graaff,
+                tangkap potongan kertas dengan balon bermuatan, lalu jelajahi
+                ruang medan listrik 3D. Semua interaktif dan langsung di
+                peramban.
               </p>
 
               <ul className="mt-6 space-y-2.5">
                 {[
-                  "Slider muatan dan jarak dengan hasil hitung langsung",
-                  "Drag-and-drop muatan serta sensor medan di kanvas",
-                  "Preset skenario mengajar dalam satu klik",
+                  "Human Static Lab — rambut berdiri karena tolakan muatan sejenis",
+                  "Static Electricity Catcher — tiga level menangkap partikel",
+                  "Electric Field Explorer — susun muatan di ruang medan 3D",
                 ].map((item) => (
                   <li
                     key={item}
@@ -440,7 +443,7 @@ export default async function HomePage() {
                   })}
                 >
                   <Zap size={17} />
-                  Buka Simulasi Virtual
+                  Buka Laboratorium Virtual
                   <ArrowRight
                     size={16}
                     className="transition-transform group-hover:translate-x-0.5"
@@ -700,6 +703,24 @@ export default async function HomePage() {
                     <p className="text-xs font-bold text-ink">Listrik Statis</p>
                   </div>
                 </div>
+                <a
+                  href={`mailto:${OWNER_EMAIL}`}
+                  data-testid="profile-owner-email"
+                  className="flex items-center gap-2.5 rounded-xl border border-line bg-white px-3.5 py-3 shadow-soft transition hover:border-brand-200 hover:bg-brand-50/50"
+                  aria-label={`Kirim email ke pemilik dan pengelola website, ${OWNER_EMAIL}`}
+                >
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-600">
+                    <Mail size={15} />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      Kontak pemilik &amp; pengelola website
+                    </span>
+                    <span className="mt-0.5 block break-all text-[12px] font-bold text-ink">
+                      {OWNER_EMAIL}
+                    </span>
+                  </span>
+                </a>
               </div>
             </div>
           </div>
@@ -740,7 +761,7 @@ export default async function HomePage() {
               {[
                 "Materi ditulis bertahap dengan bahasa sehari-hari.",
                 "Rumus dirender rapi, nyaman dibaca di layar kelas.",
-                "Simulasi menghitung gaya dan medan secara real-time.",
+                "Tiga lab virtual menghitung fisika secara real-time.",
                 "Pembahasan soal bisa dibuka-tutup untuk diskusi.",
               ].map((item) => (
                 <div

@@ -32,10 +32,10 @@ const MESSAGES: Record<string, string[]> = {
     "Sudah coba jawab sendiri sebelum membuka pembahasan? Itu kebiasaan belajar yang hebat.",
   ],
   simulasi: [
-    "Geser muatannya, lalu perhatikan arah panah gaya. Muatan sejenis selalu tolak-menolak!",
-    "Perkecil jarak dua muatan dan lihat bagaimana gaya melonjak. Ingat: F sebanding dengan 1/r².",
-    "Di simulasi medan listrik, garis yang rapat menandakan medan yang kuat. Coba dekatkan dua muatan sejenis.",
-    "Gunakan tombol preset untuk menyiapkan skenario mengajar dalam satu klik.",
+    "Di Human Static Lab, dekatkan tangan ke generator Van de Graaff lalu nyalakan mesinnya. Rambut berdiri karena muatan sejenis saling menolak!",
+    "Di Static Electricity Catcher, gerakkan balon bermuatan untuk menarik potongan kertas netral lewat polarisasi. Ada tiga level tantangan!",
+    "Di Electric Field Explorer, seret muatan di lantai hologram 3D. Garis medan rapat menandakan medan kuat, dan panah oranye menunjukkan gaya Coulomb.",
+    "Klik lantai di ruang medan untuk memindahkan sensor, lalu amati nilai E dan V berubah seketika.",
   ],
   login: [
     "Halaman ini khusus untuk Maya. Kalau kamu siswa, semua materi dan simulasi tetap terbuka, kok!",

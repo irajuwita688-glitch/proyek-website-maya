@@ -2,10 +2,11 @@
 
 Portofolio akademik dan media pembelajaran fisika interaktif untuk materi **Listrik Statis**. Dibangun dengan Next.js App Router, TypeScript, Tailwind CSS, Framer Motion, dan KaTeX, serta dilengkapi dashboard admin berbasis Supabase.
 
-Maskot **Elektra** menemani pengunjung dengan gelembung tips, animasi, dan reaksi saat diklik. Dua laboratorium virtual membantu siswa melihat gaya Coulomb dan medan listrik secara langsung.
+Maskot **Elektra** menemani pengunjung dengan gelembung tips, animasi, dan reaksi saat diklik. Tiga laboratorium virtual interaktif dalam satu hub membantu siswa melihat listrik statis secara langsung.
 
 **Situs online:** <https://proyek-website-maya.vercel.app>  
-**Repositori:** <https://github.com/irajuwita688-glitch/proyek-website-maya>
+**Repositori:** <https://github.com/irajuwita688-glitch/proyek-website-maya>  
+**Pemilik & pengelola:** Maya Olinvia — <mayaolinvia0987@gmail.com>
 
 ---
 
@@ -26,9 +27,12 @@ Maskot **Elektra** menemani pengunjung dengan gelembung tips, animasi, dan reaks
 - **Cetak** materi langsung dari browser, dengan tata letak khusus print (sidebar, toolbar, dan header tidak ikut tercetak).
 - **Progres belajar** — tandai bab yang sudah dipelajari di akhir materi; ringkasan dan lencana “Selesai” muncul di halaman Materi. Progres disimpan di perangkat pengunjung (localStorage), tanpa akun.
 - **Bagikan materi** — di ponsel/tablet (layar sentuh) membuka lembar berbagi sistem lewat Web Share API; di desktop menyalin tautan materi ke papan klip dengan konfirmasi “Tersalin!” dan status untuk pembaca layar.
-- **Simulasi Hukum Coulomb** — geser muatan di kanvas atau gunakan slider; panah gaya, jarak, dan nilai gaya diperbarui real-time. Rentang slider jarak menyesuaikan ruang kanvas.
-- **Simulasi Medan Listrik** — 1–4 muatan, garis medan, sensor yang bisa digeser, preset skenario, serta nilai vektor medan, potensial, dan arah. Garis medan dihitung dengan `useDeferredValue` agar tetap mulus saat muatan digeser.
-- **Navigasi keyboard** — tab simulasi mendukung tombol panah, Home, dan End; slider dan tombol memiliki fokus yang jelas.
+- **Laboratorium Virtual (`/simulasi`)** — hub gelap bertema lab teknologi berisi tiga kartu lab dengan ilustrasi khas, status progres, dan tombol **MASUK LAB**. Perpindahan hub ↔ lab memakai transisi halus, URL sinkron (`?lab=human|catcher|field`), dan tombol kembali peramban bekerja.
+  - **Lab 01 · Human Static Lab (Rambut Berdiri)** — karakter 2D/3D didekatkan dan menyentuh generator Van de Graaff. Muatan mengalir ke tubuh saat mesin menyala, lalu helai rambut berdiri karena tolakan muatan sejenis. Ada slider intensitas, tombol sentuh, jumlah muatan, indikator perubahan rambut, serta Start/Stop/Reset.
+  - **Lab 02 · Static Electricity Catcher (Tangkap Partikel)** — permainan menggerakkan karakter dan balon bermuatan (mouse, sentuh, layar, atau keyboard) untuk menarik potongan kertas netral lewat polarisasi. Tiga level (Pemanasan, Angin Sepoi, Pesta Kertas) berbeda radius tarik, panjang tali, jumlah & kecepatan kertas, dan angin. Dilengkapi skor, timer, progres level, ulangi, dan lanjut.
+  - **Lab 03 · Electric Field Explorer (Dunia Medan Listrik)** — ruang medan 3D semu dengan proyeksi perspektif. Tambah hingga 6 muatan positif/negatif, seret di lantai hologram, atur nilai q dan rentang jarak, pindahkan sensor, putar kamera, dan lihat garis medan, vektor gaya, nilai E dan V, serta animasi riak dan label TARIK/TOLAK.
+  - Setiap lab memiliki petunjuk langkah, kontrol interaktif, pembacaan real-time, dan penjelasan ilmiah yang menyesuaikan pengamatan. Progres tersimpan di `localStorage` peramban.
+- **Navigasi keyboard** — seluruh tombol, slider, dan kanvas interaktif dapat difokuskan dengan jelas; permainan Lab 02 mendukung tombol panah/A-D dan spasi.
 - **Maskot Elektra** — tips per halaman, reaksi klik, dan tombol sembunyikan yang diingat browser.
 - Responsif penuh, ramah keyboard, dan menghormati preferensi *reduced motion* (`MotionConfig reducedMotion="user"`).
 - **SEO & PWA** — metadata Open Graph/Twitter dengan sampul 1200×630, `robots.txt`, `sitemap.xml` dinamis, manifest, serta ikon aplikasi.
@@ -44,6 +48,7 @@ Maskot **Elektra** menemani pengunjung dengan gelembung tips, animasi, dan reaks
 - Unggah gambar (materi dan foto profil) ke Supabase Storage, atau ke penyimpanan lokal pada mode demo (maksimal 5 MB). Hanya JPG, PNG, WebP, GIF, dan AVIF yang diterima; isi berkas diverifikasi lewat tanda tangan biner dan SVG ditolak demi keamanan.
 - **Halaman Profil pemilik** (`/admin/profil`) untuk mengganti foto, nama, peran, institusi, dan bio. Foto tampil di kartu portofolio beranda, lencana identitas hero, halaman detail materi, dan avatar dashboard. Foto bawaan tersimpan di `public/profil/foto-maya.jpg`. Memilih berkas baru akan menghapus pilihan berkas lama saat Anda beralih ke tautan URL atau menandai hapus foto; tombol “Batalkan” pada nama berkas membatalkan unggahan dan kembali memakai foto dari tautan.
 - Atur topik, nomor urut bab, slug otomatis, dan status publikasi. Identitas di hero, footer, detail materi, dan sidebar admin diambil dari profil (satu sumber data).
+- Kontak pengelola website (`mayaolinvia0987@gmail.com`, konstanta `OWNER_EMAIL` di `lib/site.ts`) ditampilkan di kartu profil beranda dan footer sebagai informasi kontak — bukan kredensial login dan bukan bagian dari data profil publik.
 - Validasi server untuk panjang judul/ringkasan/isi, nomor urut bab 1–99, dan format tautan foto (`/path` lokal atau `http(s)://`).
 
 ---
@@ -223,14 +228,16 @@ components/
   learning/               Progres belajar (localStorage)
   mascot/                 Karakter & asisten Elektra
   math/                   Renderer Markdown/KaTeX & accordion
-  simulations/            Coulomb, medan listrik, tab
+  simulations/labs/       Hub + 3 lab virtual (human, catcher, field)
   ui/                     Tombol, kartu, badge, field, toggle
   motion-provider.tsx     MotionConfig reducedMotion="user"
 lib/
   data/                   Seed kurikulum + store (Supabase/lokal)
   supabase/               Klien browser, server, konfigurasi
-  physics.ts              Perhitungan gaya, medan, potensial
-  canvas.ts               Helper menggambar di canvas
+  physics.ts              Perhitungan gaya, medan, potensial, garis medan
+  projection3d.ts         Proyeksi perspektif ruang medan 3D
+  labs.ts                 Progres 3 lab (localStorage)
+  site.ts                 Identitas & kontak pengelola website
   auth.ts                 Sesi admin & guard
 middleware.ts             Proteksi rute /admin
 schema.sql                Skema Supabase lengkap + data awal
